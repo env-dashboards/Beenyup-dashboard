@@ -31,44 +31,118 @@ The app reads CSV files using PapaParse and expects station/time columns. See `l
 - `leaflet_map.js` loads CSVs, creates station markers, populates selectors and draws charts with Chart.js.
 - All third-party libs are included via CDNs in `index.html`.
 
-## Deploy to GitHub Pages (step-by-step)
+## To view GitHub Pages (step-by-step)
 
-1. Create a GitHub repository and push the current project (if not already pushed).
-
-	```bash
-	git init
-	git add .
-	git commit -m "Initial commit"
-	git remote add origin https://github.com/<your-username>/<repo-name>.git
-	git branch -M main
-	git push -u origin main
-	```
-
-2. Enable GitHub Pages for the repository:
+Enable GitHub Pages for the repository:
 	- Go to the repo on github.com → Settings → Pages (or Settings → Pages in new UI).
-	- Under "Source" choose `main` branch and `/ (root)` folder, then Save.
-	- Wait a minute; your site will be available at `https://<your-username>.github.io/<repo-name>/`.
+	- Under "Source" choose `gh-pages` branch and `/ (root)` folder, then Save.
+	- Wait a minute; your site will be available at `https://env-dashboards.github.io/Beenyup-dashboard/`.
+	
+## Password Protection (optional)
 
-3. Test locally using a static server (recommended before pushing):
+### To switch OFF password (current state)
 
-	```bash
-	# using Python 3
-	python -m http.server 8000
-	# or using Node + serve
-	npx serve -s .
-	```
+The dashboard currently has the password gate **disabled**. This is set in the `<script>` section at the end of `index.html`. The gate HTML is still present but not used.
 
-	Then open http://localhost:8000 in a browser and verify the map and CSV loading.
+### To switch ON password protection
 
-4. If CSV data is large or you want dynamic updates:
-	- Keep CSV files in the `data/` folder in the repo and fetch them with relative paths (already implemented).
-	- To allow frequent updates without merging to `main`, consider pushing CSVs to a separate branch and using GitHub Actions to copy them to the Pages branch, or host data on an external storage (S3, Google Drive public link, or a small API) and update the fetch URL in `leaflet_map.js`.
+If you want to re-enable the password gate, add this `<script>` block back to `index.html` (before the closing `</body>` tag):
 
-## Quick checklist to verify before publishing
+```html
+<script>
+    (function () {
+        // NOTE: Client-side password is only a light gate (not secure).
+        // Replace this hash if you want a different password.
+        // Current password: beenyup2026
+        const PASSWORD_HASH = "7b882b73ed327068daf59d40419d03657506925c9ebdad8a285e5c59320134ca";
+        const SESSION_KEY = "beenyup_dash_unlocked";
+        const body = document.body;
+        const gate = document.getElementById("password-gate");
+        const passwordInput = document.getElementById("password-input");
+        const submitBtn = document.getElementById("password-submit");
+        const errorEl = document.getElementById("password-error");
+        let appLoaded = false;
 
-- [ ] `index.html` references `leaflet_map.js` and `style.css` (it does).
-- [ ] Data files used by the app are within `data/` and reachable by relative path from `index.html`.
-- [ ] Any large or sensitive files are removed (the client-side password is not secure).
+        function loadAppScript() {
+            if (appLoaded) {
+                return;
+            }
+            appLoaded = true;
+            const script = document.createElement("script");
+            script.src = "leaflet_map.js";
+            document.body.appendChild(script);
+        }
+
+        function unlock() {
+            sessionStorage.setItem(SESSION_KEY, "1");
+            body.classList.remove("locked");
+            if (gate) {
+                gate.style.display = "none";
+            }
+            loadAppScript();
+        }
+
+        async function sha256(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const digest = await crypto.subtle.digest("SHA-256", data);
+            return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        async function handleUnlock() {
+            const attempt = passwordInput ? passwordInput.value : "";
+            if (!attempt) {
+                if (errorEl) {
+                    errorEl.textContent = "Please enter a password.";
+                }
+                return;
+            }
+            const hash = await sha256(attempt);
+            if (hash === PASSWORD_HASH) {
+                if (errorEl) {
+                    errorEl.textContent = "";
+                }
+                unlock();
+            } else if (errorEl) {
+                errorEl.textContent = "Incorrect password. Try again.";
+            }
+        }
+
+        if (sessionStorage.getItem(SESSION_KEY) === "1") {
+            unlock();
+            return;
+        }
+
+        if (submitBtn) {
+            submitBtn.addEventListener("click", handleUnlock);
+        }
+        if (passwordInput) {
+            passwordInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    handleUnlock();
+                }
+            });
+            passwordInput.focus();
+        }
+    })();
+</script>
+```
+
+Also change `<body>` to `<body class="locked">` to hide the app until password is entered.
+
+**Default password**: `beenyup2026`
+
+**To change the password**:
+1. Choose a new password string
+2. Run this in your browser console: `crypto.subtle.digest("SHA-256", new TextEncoder().encode("your-new-password")).then(d => console.log(Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, "0")).join("")))`
+3. Replace the `PASSWORD_HASH` value in the script above with the output
+
+## Quick checklist before publishing
+
+- [x] Password gate is disabled (open dashboard access)
+- [x] `index.html` references `leaflet_map.js` and `style.css` (confirmed)
+- [x] Data files used by the app are within `data/` and reachable by relative path
+- [x] Deployed on GitHub Pages via `gh-pages` branch
 
 ## Next steps and recommendations
 
@@ -76,11 +150,4 @@ The app reads CSV files using PapaParse and expects station/time columns. See `l
 - If you want a truly dynamic dashboard (live updates), add a lightweight backend or use GitHub Actions to update generated CSVs.
 - Consider storing frequently updated satellite CSV outputs in a dedicated data repo (and fetch from raw.githubusercontent.com) for easier updates.
 
----
-
-If you want, I can:
-
-- Commit this README into the repo (I will do that now).
-- Walk through enabling GitHub Pages in your GitHub account and verify the published URL.
-- Help move data to a separate repo or set up a GitHub Action to automate data updates.
 

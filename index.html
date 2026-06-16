@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="style.css" />
 </head>
 
-<body class="locked">
+<body>
     <div id="app">
         <header id="topbar">
             <div class="topbar-left">
@@ -283,83 +283,6 @@
     <script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
-    <script>
-        (function () {
-            // NOTE: Client-side password is only a light gate (not secure).
-            // Replace this hash if you want a different password.
-            // Current password: beenyup2026
-            const PASSWORD_HASH = "7b882b73ed327068daf59d40419d03657506925c9ebdad8a285e5c59320134ca";
-            const SESSION_KEY = "beenyup_dash_unlocked";
-            const body = document.body;
-            const gate = document.getElementById("password-gate");
-            const passwordInput = document.getElementById("password-input");
-            const submitBtn = document.getElementById("password-submit");
-            const errorEl = document.getElementById("password-error");
-            let appLoaded = false;
-
-            function loadAppScript() {
-                if (appLoaded) {
-                    return;
-                }
-                appLoaded = true;
-                const script = document.createElement("script");
-                script.src = "leaflet_map.js";
-                document.body.appendChild(script);
-            }
-
-            function unlock() {
-                sessionStorage.setItem(SESSION_KEY, "1");
-                body.classList.remove("locked");
-                if (gate) {
-                    gate.style.display = "none";
-                }
-                loadAppScript();
-            }
-
-            async function sha256(text) {
-                const encoder = new TextEncoder();
-                const data = encoder.encode(text);
-                const digest = await crypto.subtle.digest("SHA-256", data);
-                return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-            }
-
-            async function handleUnlock() {
-                const attempt = passwordInput ? passwordInput.value : "";
-                if (!attempt) {
-                    if (errorEl) {
-                        errorEl.textContent = "Please enter a password.";
-                    }
-                    return;
-                }
-                const hash = await sha256(attempt);
-                if (hash === PASSWORD_HASH) {
-                    if (errorEl) {
-                        errorEl.textContent = "";
-                    }
-                    unlock();
-                } else if (errorEl) {
-                    errorEl.textContent = "Incorrect password. Try again.";
-                }
-            }
-
-            if (sessionStorage.getItem(SESSION_KEY) === "1") {
-                unlock();
-                return;
-            }
-
-            if (submitBtn) {
-                submitBtn.addEventListener("click", handleUnlock);
-            }
-            if (passwordInput) {
-                passwordInput.addEventListener("keydown", (event) => {
-                    if (event.key === "Enter") {
-                        handleUnlock();
-                    }
-                });
-                passwordInput.focus();
-            }
-        })();
-    </script>
     <script>
         (function () {
         // Password gate disabled - load app immediately
