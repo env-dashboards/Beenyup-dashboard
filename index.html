@@ -360,6 +360,14 @@
             }
         })();
     </script>
+    <script>
+        (function () {
+        // Password gate disabled - load app immediately
+        const script = document.createElement("script");
+        script.src = "leaflet_map.js";
+        document.body.appendChild(script);
+        })();
+    </script>
 </body>
 
 </html>
